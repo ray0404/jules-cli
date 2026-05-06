@@ -25,11 +25,18 @@ class JulesClient:
     def __init__(self, api_key=None, access_token=None):
         self.api_key = api_key
         self.access_token = access_token
+        # Keep .headers for convenience/testing, but _request will rebuild dynamically
+        self.headers = {"Content-Type": "application/json"}
+        if self.access_token:
+            self.headers["Authorization"] = f"Bearer {self.access_token}"
+        elif self.api_key:
+            self.headers["X-Goog-Api-Key"] = self.api_key
 
     def _request(self, method, endpoint, data=None):
         url = f"{API_BASE_URL}/{endpoint}"
         logging.debug(f"Request: {method} {url}")
         
+        # Fresh headers to avoid cross-request contamination
         headers = {
             "Content-Type": "application/json"
         }

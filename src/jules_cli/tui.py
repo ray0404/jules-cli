@@ -119,11 +119,16 @@ class JulesTUI(App):
         super().__init__()
         config = load_config() or {}
         api_key = config.get("api_key")
+        
+        # Explicit token from environment or config
         access_token = os.environ.get("JULES_ACCESS_TOKEN") or config.get("access_token")
         
-        if not api_key and not access_token:
+        # Proactive fallback to gcloud if no explicit token is found
+        if not access_token:
             from jules_cli.utils import get_gcloud_access_token
             access_token = get_gcloud_access_token()
+            if access_token:
+                logging.debug("Proactively fetched access token from gcloud.")
 
         if not api_key and not access_token:
             raise RuntimeError("Jules CLI not initialized or gcloud not logged in.")

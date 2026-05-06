@@ -29,10 +29,11 @@ def test_create_session_payload(client):
         assert payload["sourceContext"]["source"] == "sources/github/user/repo"
         assert payload["sourceContext"]["githubRepoContext"]["startingBranch"] == "main"
 
-def test_list_sources_request(client):
+def test_client_exclusive_auth_token_wins(client):
+    client.access_token = "test-token"
     with patch("urllib.request.urlopen") as mock_urlopen:
         mock_response = MagicMock()
-        mock_response.read.return_value = b'{"sources": []}'
+        mock_response.read.return_value = b'{}'
         mock_response.__enter__.return_value = mock_response
         mock_urlopen.return_value = mock_response
 
@@ -40,5 +41,24 @@ def test_list_sources_request(client):
         
         args, kwargs = mock_urlopen.call_args
         req = args[0]
-        assert req.get_method() == "GET"
-        assert "sources" in req.full_url
+        
+        # Access Token should be present (urllib capitalizes the first letter of each word)
+        assert req.get_header("Authorization") == "Bearer test-token"
+        # API Key should NOT be present in the actual request headers
+        assert req.get_header("X-goog-api-key") is None
+
+def test_client_api_key_used_if_no_token():
+    client = JulesClient(api_key="only-key")
+    with patch("urllib.request.urlopen") as mock_urlopen:
+        mock_response = MagicMock()
+        mock_response.read.return_value = b'{}'
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        client.get_sources()
+        
+        args, kwargs = mock_urlopen.call_args
+        req = args[0]
+        
+        assert req.get_header("X-goog-api-key") == "only-key"
+        assert req.get_header("Authorization") is None

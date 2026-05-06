@@ -11,7 +11,7 @@ def get_client():
     api_key = config.get("api_key")
     access_token = os.environ.get("JULES_ACCESS_TOKEN") or config.get("access_token")
     
-    if not api_key and not access_token:
+    if not access_token:
         from jules_cli.utils import get_gcloud_access_token
         access_token = get_gcloud_access_token()
 

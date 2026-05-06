@@ -9,8 +9,8 @@ def get_client_or_die():
     api_key = config.get("api_key")
     access_token = os.environ.get("JULES_ACCESS_TOKEN") or config.get("access_token")
     
-    # Attempt to auto-fetch from gcloud if nothing else is provided
-    if not api_key and not access_token:
+    # Proactively fetch from gcloud if no explicit token is provided
+    if not access_token:
         access_token = get_gcloud_access_token()
 
     if not api_key and not access_token:
