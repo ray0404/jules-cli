@@ -8,8 +8,19 @@ def client():
     return JulesClient("test-api-key")
 
 def test_client_headers(client):
-    assert client.headers["X-Goog-Api-Key"] == "test-api-key"
-    assert client.headers["Content-Type"] == "application/json"
+    with patch("urllib.request.urlopen") as mock_urlopen:
+        mock_response = MagicMock()
+        mock_response.read.return_value = b'{}'
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        client.get_sources()
+        
+        args, _ = mock_urlopen.call_args
+        req = args[0]
+        
+        assert req.get_header("X-goog-api-key") == "test-api-key"
+        assert req.get_header("Content-type") == "application/json"
 
 def test_create_session_payload(client):
     with patch("urllib.request.urlopen") as mock_urlopen:

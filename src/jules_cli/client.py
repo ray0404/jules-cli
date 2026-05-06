@@ -22,12 +22,11 @@ class JulesCLIError(Exception):
     pass
 
 class JulesClient:
-    def __init__(self, api_key):
+    def __init__(self, api_key=None, access_token=None):
         self.api_key = api_key
-        self.headers = {
-            "X-Goog-Api-Key": self.api_key,
-            "Content-Type": "application/json"
-        }
+        self.access_token = access_token
+        if not self.access_token and not self.api_key:
+            raise JulesCLIError(f"{Colors.FAIL}Authentication missing. Provide API key or Access Token.{Colors.ENDC}")
 
     def _request(self, method, endpoint, data=None):
         url = f"{API_BASE_URL}/{endpoint}"
@@ -38,7 +37,14 @@ class JulesClient:
             body = json.dumps(data).encode("utf-8")
             logging.debug(f"Payload: {json.dumps(data)}")
 
-        req = urllib.request.Request(url, data=body, headers=self.headers, method=method)
+        # Build headers dynamically
+        headers = {"Content-Type": "application/json"}
+        if self.access_token:
+            headers["Authorization"] = f"Bearer {self.access_token}"
+        elif self.api_key:
+            headers["X-Goog-Api-Key"] = self.api_key
+
+        req = urllib.request.Request(url, data=body, headers=headers, method=method)
         
         try:
             with urllib.request.urlopen(req, timeout=30) as response:

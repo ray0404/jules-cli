@@ -42,7 +42,7 @@ def create_session(prompt: str, branch: str, source: str = None, title: str = "A
         title: Optional title for the session.
     """
     client = get_client()
-    config = load_config()
+    config = load_config() or {}
     target_source = source or config.get("default_source")
     
     if not target_source:
