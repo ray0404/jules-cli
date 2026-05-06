@@ -77,3 +77,47 @@ def run_git_command(args):
     except subprocess.CalledProcessError as e:
         logging.error(f"Git command failed: {e}")
         raise
+
+
+def format_activity_summary(activity, format_type='plain'):
+    """
+    Converts a Jules activity object into a human-readable string.
+    Supports 'plain', 'ansi' (for CLI), and 'rich' (for TUI).
+    """
+    if format_type == 'ansi':
+        from jules_cli.client import Colors
+
+        if "planGenerated" in activity:
+            return f"{Colors.WARNING}Plan Generated (Awaiting Approval){Colors.ENDC}"
+        elif "planApproved" in activity:
+            return f"{Colors.GREEN}Plan Approved{Colors.ENDC}"
+        elif "progressUpdated" in activity:
+            return f"Progress: {activity['progressUpdated'].get('title')}"
+        elif "sessionCompleted" in activity:
+            return f"{Colors.GREEN}Session Completed!{Colors.ENDC}"
+        else:
+            return "Generic Activity"
+
+    elif format_type == 'rich':
+        if "planGenerated" in activity:
+            return "[yellow]Plan Generated (Awaiting Approval)[/]"
+        elif "planApproved" in activity:
+            return "[green]Plan Approved[/]"
+        elif "progressUpdated" in activity:
+            return f"Progress: {activity['progressUpdated'].get('title')}"
+        elif "sessionCompleted" in activity:
+            return "[green]Session Completed![/]"
+        else:
+            return "Activity Update"
+
+    else: # plain
+        if "planGenerated" in activity:
+            return "Plan Generated (Awaiting Approval)"
+        elif "planApproved" in activity:
+            return "Plan Approved"
+        elif "progressUpdated" in activity:
+            return f"Progress: {activity['progressUpdated'].get('title')}"
+        elif "sessionCompleted" in activity:
+            return "Session Completed!"
+        else:
+            return "Activity Update"

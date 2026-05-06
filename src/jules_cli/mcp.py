@@ -1,6 +1,7 @@
 from fastmcp import FastMCP
 from jules_cli.client import JulesClient
 from jules_cli.config import load_config
+from jules_cli.utils import format_activity_summary
 import os
 
 # Initialize FastMCP server
@@ -93,10 +94,7 @@ def get_session_status(session_id: str) -> str:
     for act in activities:
         atime = act.get("createTime")
         origin = act.get("originator")
-        summary = "Activity Update"
-        if "planGenerated" in act: summary = "Plan Generated (Awaiting Approval)"
-        elif "planApproved" in act: summary = "Plan Approved"
-        elif "progressUpdated" in act: summary = f"Progress: {act['progressUpdated'].get('title')}"
+        summary = format_activity_summary(act, format_type='plain')
         
         output += f"  [{atime}] {origin}: {summary}\n"
     
