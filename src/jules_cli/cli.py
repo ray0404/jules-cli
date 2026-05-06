@@ -3,7 +3,7 @@ import sys
 import os
 from jules_cli.client import JulesClient, Colors, JulesCLIError
 from jules_cli.config import setup_logging, load_config, save_config, LOG_FILE
-from jules_cli.utils import detect_github_repo, run_git_command, get_gcloud_access_token, get_auth_credentials
+from jules_cli.utils import detect_github_repo, run_git_command, get_gcloud_access_token, get_auth_credentials, format_activity_summary
 
 def get_client_or_die():
     api_key = get_auth_credentials()
@@ -118,15 +118,7 @@ def handle_session_status(args):
     for act in activities[:3]:
         atime = act.get('createTime', 'N/A')
         origin = act.get('originator', 'N/A')
-        summary = "Generic Activity"
-        if "planGenerated" in act:
-            summary = f"{Colors.WARNING}Plan Generated (Awaiting Approval){Colors.ENDC}"
-        elif "planApproved" in act:
-            summary = f"{Colors.GREEN}Plan Approved{Colors.ENDC}"
-        elif "progressUpdated" in act:
-            summary = f"Progress: {act['progressUpdated'].get('title')}"
-        elif "sessionCompleted" in act:
-            summary = f"{Colors.GREEN}Session Completed!{Colors.ENDC}"
+        summary = format_activity_summary(act, format_type='ansi')
         
         print(f"  [{atime}] {Colors.BOLD}{origin:<10}{Colors.ENDC} | {summary}")
 

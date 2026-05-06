@@ -5,7 +5,7 @@ from textual.screen import ModalScreen
 from textual.binding import Binding
 from jules_cli.client import JulesClient, Colors
 from jules_cli.config import load_config, setup_logging
-from jules_cli.utils import detect_github_repo
+from jules_cli.utils import detect_github_repo, format_activity_summary
 import asyncio
 import os
 import logging
@@ -61,10 +61,7 @@ class SessionDetail(Static):
         for act in activities[:10]:
             atime = act.get('createTime', '').split('T')[1][:8]
             origin = act.get('originator', 'N/A')
-            summary = "Activity Update"
-            if "planGenerated" in act: summary = "[yellow]Plan Generated (Awaiting Approval)[/]"
-            elif "planApproved" in act: summary = "[green]Plan Approved[/]"
-            elif "progressUpdated" in act: summary = f"Progress: {act['progressUpdated'].get('title')}"
+            summary = format_activity_summary(act, format_type='rich')
             
             content += f"  [{atime}] [bold]{origin:<10}[/] | {summary}\n"
         
