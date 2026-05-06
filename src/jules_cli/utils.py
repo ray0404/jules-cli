@@ -1,0 +1,68 @@
+import subprocess
+import logging
+import re
+
+GIT_BINARY = "/data/data/com.termux/files/usr/bin/git"
+
+def detect_github_repo():
+    """
+    Attempts to detect the GitHub repository in the current directory.
+    Returns format: sources/github/owner/repo or None.
+    """
+    try:
+        # Check if inside a git work tree
+        subprocess.run([GIT_BINARY, "rev-parse", "--is-inside-work-tree"], 
+                       check=True, capture_output=True)
+        
+        # Get remotes
+        result = subprocess.run([GIT_BINARY, "remote", "-v"], 
+                                check=True, capture_output=True, text=True)
+        
+        remotes = result.stdout
+        logging.debug(f"Detected git remotes:\n{remotes}")
+
+        # Patterns for GitHub URLs:
+        # https://github.com/owner/repo.git
+        # git@github.com:owner/repo.git
+        patterns = [
+            r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^.]+)(?:\.git)?",
+        ]
+
+        # Prefer 'origin' if available
+        origin_match = None
+        other_match = None
+
+        for line in remotes.splitlines():
+            for pattern in patterns:
+                match = re.search(pattern, line)
+                if match:
+                    owner = match.group("owner")
+                    repo = match.group("repo")
+                    source = f"sources/github/{owner}/{repo}"
+                    if line.startswith("origin"):
+                        origin_match = source
+                    else:
+                        other_match = source
+        
+        return origin_match or other_match
+    except Exception as e:
+        logging.debug(f"Auto-repo detection failed: {str(e)}")
+        return None
+
+def get_gcloud_access_token():
+    """Attempts to get an access token using gcloud auth print-access-token."""
+    try:
+        result = subprocess.run(["gcloud", "auth", "print-access-token"], 
+                                check=True, capture_output=True, text=True)
+        return result.stdout.strip()
+    except Exception as e:
+        logging.debug(f"Failed to get gcloud access token: {str(e)}")
+        return None
+
+def run_git_command(args):
+    """Executes a git command using the Termux git binary."""
+    try:
+        subprocess.run([GIT_BINARY] + args, check=True)
+    except subprocess.CalledProcessError as e:
+        logging.error(f"Git command failed: {e}")
+        raise

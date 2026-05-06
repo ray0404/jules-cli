@@ -1,0 +1,28 @@
+[project]
+name = "jules-cli"
+version = "0.1.0"
+description = "Lightweight CLI for Google Jules API (Termux Optimized)"
+readme = "README.md"
+authors = [
+    { name = "ray0404", email = "ray.valentin.04@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastmcp>=3.2.4",
+    "textual>=1.0.0",
+]
+
+[project.scripts]
+jules-cli = "jules_cli.cli:main"
+jules-mcp = "jules_cli.mcp:main"
+jules-tui = "jules_cli.tui:main"
+
+[tool.uv]
+dev-dependencies = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.10.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
