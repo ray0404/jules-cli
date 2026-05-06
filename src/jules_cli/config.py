@@ -26,13 +26,11 @@ def load_config():
         logging.error(f"Failed to load config: {str(e)}")
         return None
 
-def save_config(api_key, default_source, access_token=None):
+def save_config(api_key, default_source):
     config = {
         "api_key": api_key,
         "default_source": default_source
     }
-    if access_token:
-        config["access_token"] = access_token
     try:
         with open(CONFIG_FILE, "w") as f:
             json.dump(config, f, indent=2)

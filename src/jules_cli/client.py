@@ -22,46 +22,26 @@ class JulesCLIError(Exception):
     pass
 
 class JulesClient:
-    def __init__(self, api_key=None, access_token=None):
+    def __init__(self, api_key):
         self.api_key = api_key
-        self.access_token = access_token
-        # Keep .headers for convenience/testing, but _request will rebuild dynamically
-        self.headers = {"Content-Type": "application/json"}
-        if self.access_token:
-            self.headers["Authorization"] = f"Bearer {self.access_token}"
-        elif self.api_key:
-            self.headers["X-Goog-Api-Key"] = self.api_key
+        self.headers = {
+            "X-Goog-Api-Key": self.api_key,
+            "Content-Type": "application/json"
+        }
 
     def _request(self, method, endpoint, data=None):
         url = f"{API_BASE_URL}/{endpoint}"
         logging.debug(f"Request: {method} {url}")
         
-        # Fresh headers to avoid cross-request contamination
-        headers = {
-            "Content-Type": "application/json"
-        }
-
-        # EXCLUSIVE AUTH LOGIC:
-        # Prefer OAuth2 Access Token as it asserts a principal.
-        # Sending both X-Goog-Api-Key and Authorization: Bearer can cause API conflicts.
-        if self.access_token:
-            headers["Authorization"] = f"Bearer {self.access_token}"
-            logging.debug("Using OAuth2 Bearer token for authentication.")
-        elif self.api_key:
-            headers["X-Goog-Api-Key"] = self.api_key
-            logging.debug("Using API Key for authentication.")
-        else:
-            raise JulesCLIError("Authentication required. Set API Key or Access Token.")
-
         body = None
         if data:
             body = json.dumps(data).encode("utf-8")
             logging.debug(f"Payload: {json.dumps(data)}")
 
-        req = urllib.request.Request(url, data=body, headers=headers, method=method)
+        req = urllib.request.Request(url, data=body, headers=self.headers, method=method)
         
         try:
-            with urllib.request.urlopen(req) as response:
+            with urllib.request.urlopen(req, timeout=30) as response:
                 resp_data = response.read().decode("utf-8")
                 logging.debug(f"Response Status: {response.status}")
                 return json.loads(resp_data) if resp_data else {}
@@ -74,6 +54,9 @@ class JulesClient:
             except:
                 msg = error_content or str(e)
             raise JulesCLIError(f"{Colors.FAIL}{msg}{Colors.ENDC}")
+        except urllib.error.URLError as e:
+            logging.error(f"URL Error: {str(e)}")
+            raise JulesCLIError(f"{Colors.FAIL}Network Error: {str(e.reason)}{Colors.ENDC}")
         except Exception as e:
             logging.error(f"Unexpected request error: {str(e)}")
             raise JulesCLIError(f"{Colors.FAIL}Connection Error: {str(e)}{Colors.ENDC}")

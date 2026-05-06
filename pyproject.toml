@@ -20,6 +20,7 @@ jules-tui = "jules_cli.tui:main"
 [tool.uv]
 dev-dependencies = [
     "pytest>=8.0.0",
+    "pytest-asyncio>=1.3.0",
     "pytest-mock>=3.10.0",
 ]
 

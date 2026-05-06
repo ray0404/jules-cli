@@ -1,47 +1,40 @@
 import argparse
 import sys
+import os
 from jules_cli.client import JulesClient, Colors, JulesCLIError
 from jules_cli.config import setup_logging, load_config, save_config, LOG_FILE
-from jules_cli.utils import detect_github_repo, run_git_command
+from jules_cli.utils import detect_github_repo, run_git_command, get_gcloud_access_token, get_auth_credentials
 
 def get_client_or_die():
-    config = load_config() or {}
-    api_key = config.get("api_key")
-    access_token = os.environ.get("JULES_ACCESS_TOKEN") or config.get("access_token")
-    
-    # Proactively fetch from gcloud if no explicit token is provided
-    if not access_token:
-        access_token = get_gcloud_access_token()
+    api_key = get_auth_credentials()
 
-    if not api_key and not access_token:
-        print(f"{Colors.FAIL}Error: No authentication found.{Colors.ENDC}", file=sys.stderr)
-        print(f"Please run {Colors.BOLD}'jules-cli init'{Colors.ENDC} or login via {Colors.BOLD}'gcloud auth login'{Colors.ENDC}.", file=sys.stderr)
+    if not api_key:
+        print(f"{Colors.FAIL}Error: No API Key found.{Colors.ENDC}", file=sys.stderr)
+        print(f"Please run {Colors.BOLD}'jules-cli init'{Colors.ENDC}.", file=sys.stderr)
         sys.exit(1)
-        
-    return JulesClient(api_key=api_key, access_token=access_token), config
+
+    return JulesClient(api_key=api_key), load_config() or {}
+
 
 # --- Command Handlers ---
 def handle_init(args):
     print(f"{Colors.HEADER}{Colors.BOLD}--- Jules CLI Initialization ---{Colors.ENDC}")
     
     # 1. API Key
-    api_key = input(f"{Colors.BLUE}Enter your Google Jules API Key (press Enter to skip): {Colors.ENDC}").strip()
+    api_key = input(f"{Colors.BLUE}Enter your Google Jules API Key: {Colors.ENDC}").strip()
     
-    # 2. Access Token
-    access_token = input(f"{Colors.BLUE}Enter OAuth2 Access Token (optional, for session listing): {Colors.ENDC}").strip()
-    
-    # 3. Source
+    # 2. Source
     detected_repo = detect_github_repo()
     default_prompt = f" ({detected_repo})" if detected_repo else ""
     repo_input = input(f"{Colors.BLUE}Enter default repository source{default_prompt}: {Colors.ENDC}").strip()
     
     default_source = repo_input or detected_repo
     
-    if not api_key and not access_token and not get_gcloud_access_token():
-        print(f"{Colors.FAIL}Error: At least one form of authentication is required.{Colors.ENDC}", file=sys.stderr)
+    if not api_key:
+        print(f"{Colors.FAIL}Error: API Key is required.{Colors.ENDC}", file=sys.stderr)
         sys.exit(1)
     
-    save_config(api_key, default_source, access_token=access_token)
+    save_config(api_key, default_source)
     print(f"{Colors.GREEN}Configuration saved successfully.{Colors.ENDC}")
 
 def handle_sources(args):
@@ -222,7 +215,9 @@ def main():
         print(f"\n{Colors.WARNING}Aborted by user.{Colors.ENDC}", file=sys.stderr)
         sys.exit(0)
     except Exception as e:
-        print(f"{Colors.FAIL}Critical Error: An unexpected error occurred. Check {LOG_FILE} for details.{Colors.ENDC}", file=sys.stderr)
+        logging.exception("An unexpected error occurred:")
+        print(f"{Colors.FAIL}Critical Error: {str(e)}{Colors.ENDC}", file=sys.stderr)
+        print(f"Check {LOG_FILE} for full traceback.", file=sys.stderr)
         sys.exit(1)
 
 if __name__ == "__main__":

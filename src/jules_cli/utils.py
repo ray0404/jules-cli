@@ -59,6 +59,17 @@ def get_gcloud_access_token():
         logging.debug(f"Failed to get gcloud access token: {str(e)}")
         return None
 
+def get_auth_credentials():
+    """
+    Centralized authentication logic.
+    Returns api_key or None.
+    """
+    from jules_cli.config import load_config
+    import os
+    config = load_config() or {}
+    
+    return os.environ.get("JULES_API_KEY") or config.get("api_key")
+
 def run_git_command(args):
     """Executes a git command using the Termux git binary."""
     try:
