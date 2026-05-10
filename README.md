@@ -35,8 +35,8 @@ A professional-grade, multi-interface development suite for the **Google Jules `
 pkg update && pkg upgrade
 pkg install uv clang python-numpy git -y
 
-# Install jules-cli globally
-uv tool install jules-cli --from git+https://github.com/ray0404/Jules
+# Install jules-cli globally (requires Python 3.13+)
+uv tool install --python 3.13 jules-cli --from git+https://github.com/ray0404/Jules
 ```
 
 ---

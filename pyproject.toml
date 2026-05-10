@@ -17,8 +17,8 @@ jules-cli = "jules_cli.cli:main"
 jules-mcp = "jules_cli.mcp:main"
 jules-tui = "jules_cli.tui:main"
 
-[tool.uv]
-dev-dependencies = [
+[dependency-groups]
+dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=1.3.0",
     "pytest-mock>=3.10.0",
