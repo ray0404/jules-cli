@@ -40,6 +40,22 @@ def test_create_session_payload(client):
         assert payload["sourceContext"]["source"] == "sources/github/user/repo"
         assert payload["sourceContext"]["githubRepoContext"]["startingBranch"] == "main"
 
+def test_create_repoless_session_payload(client):
+    with patch("urllib.request.urlopen") as mock_urlopen:
+        mock_response = MagicMock()
+        mock_response.read.return_value = b'{"id": "session-456"}'
+        mock_response.__enter__.return_value = mock_response
+        mock_urlopen.return_value = mock_response
+
+        client.create_session("repoless prompt")
+        
+        args, kwargs = mock_urlopen.call_args
+        req = args[0]
+        
+        payload = json.loads(req.data.decode())
+        assert payload["prompt"] == "repoless prompt"
+        assert "sourceContext" not in payload
+
 def test_client_exclusive_auth_token_wins(client):
     client.access_token = "test-token"
     with patch("urllib.request.urlopen") as mock_urlopen:

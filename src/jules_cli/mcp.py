@@ -31,24 +31,30 @@ def list_sources() -> str:
     return "\n".join([s.get("name") for s in sources])
 
 @mcp.tool()
-def create_session(prompt: str, branch: str, source: str = None, title: str = "AI Initiated Task") -> str:
+def create_session(prompt: str, branch: str = None, source: str = None, title: str = "AI Initiated Task") -> str:
     """
     Creates a new Jules coding session.
     
     Args:
         prompt: The specific task for Jules to execute.
-        branch: The starting branch name.
-        source: Optional source override (e.g. sources/github/user/repo).
+        branch: Optional starting branch name (required for repo sessions).
+        source: Optional source override (e.g. sources/github/user/repo). Omit for repoless.
         title: Optional title for the session.
     """
     client = get_client()
     config = load_config() or {}
-    target_source = source or config.get("default_source")
     
-    if not target_source:
-        return "Error: No source repository provided or configured."
+    # If explicitly passed None/empty for source, it's repoless
+    # If not passed, we might fallback to config if we want, but usually AI will specify.
+    # Let's assume if source is provided as empty string or None, it's repoless.
+    
+    target_source = source
+    target_branch = branch
+    
+    if not source and source != "": # Only fallback if not explicitly empty
+         target_source = config.get("default_source")
 
-    resp = client.create_session(prompt, target_source, branch, title)
+    resp = client.create_session(prompt, target_source, target_branch, title)
     return (f"Session Created Successfully!\n"
             f"ID: {resp.get('id')}\n"
             f"State: {resp.get('state')}\n"

@@ -16,7 +16,7 @@ class NewSessionModal(ModalScreen):
         yield Vertical(
             Label("Create New Jules Session", id="title"),
             Input(placeholder="Task Prompt (e.g. Fix login bug)", id="prompt"),
-            Input(placeholder="Starting Branch (e.g. main)", id="branch"),
+            Input(placeholder="Starting Branch (e.g. main) - Optional for repoless", id="branch"),
             Input(placeholder="Detecting repository...", id="source"),
             Horizontal(
                 Button("Create", variant="primary", id="create"),
@@ -31,10 +31,9 @@ class NewSessionModal(ModalScreen):
         source_input = self.query_one("#source", Input)
         if detected:
             source_input.placeholder = f"Source (Default: {detected})"
-            # Also set the value if they don't want to override
-            # Actually, placeholder is better for "default"
+            source_input.value = detected
         else:
-            source_input.placeholder = "Source Override (optional)"
+            source_input.placeholder = "Source Override (optional for repoless)"
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "cancel":
@@ -43,7 +42,7 @@ class NewSessionModal(ModalScreen):
             prompt = self.query_one("#prompt").value
             branch = self.query_one("#branch").value
             source = self.query_one("#source").value
-            if prompt and branch:
+            if prompt:
                 self.dismiss({"prompt": prompt, "branch": branch, "source": source})
 
 class SessionDetail(Static):
@@ -121,6 +120,10 @@ class JulesTUI(App):
         Binding("n", "new_session", "New Session"),
         Binding("r", "refresh", "Refresh List"),
         Binding("a", "approve", "Approve Plan"),
+        Binding("c", "copy_id", "Copy ID"),
+        Binding("u", "copy_url", "Copy URL"),
+        Binding("o", "open_url", "Open URL"),
+        Binding("s", "sort", "Sort"),
     ]
 
     def __init__(self):
@@ -136,6 +139,7 @@ class JulesTUI(App):
         self.client = JulesClient(api_key=api_key)
         self.sessions = []
         self.selected_session_id = None
+        self.sort_mode = "recent" # recent, repo, state
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -152,15 +156,28 @@ class JulesTUI(App):
         try:
             # Offload blocking I/O to a background thread
             data = await asyncio.to_thread(self.client.list_sessions)
-            self.sessions = data.get("sessions", [])
+            sessions = data.get("sessions", [])
+            
+            # Apply sorting
+            if self.sort_mode == "repo":
+                sessions.sort(key=lambda x: x.get("sourceContext", {}).get("source", "zzz"))
+            elif self.sort_mode == "state":
+                sessions.sort(key=lambda x: x.get("state", "zzz"))
+            # 'recent' is default from API usually
+            
+            self.sessions = sessions
             list_view = self.query_one("#session_list")
             list_view.clear()
             
             for i, s in enumerate(self.sessions):
+                source_label = s.get("sourceContext", {}).get("source", "repoless")
+                if "sources/github/" in source_label:
+                    source_label = source_label.replace("sources/github/", "")
+                
                 # Use a mathematically safe index for the Textual DOM ID
                 list_view.append(
                     ListItem(
-                        Label(f"{s.get('state', '???'):<10} | {s.get('title', 'No Title')}"), 
+                        Label(f"{s.get('state', '???'):<10} | {source_label:<20} | {s.get('title', 'No Title')}"), 
                         id=f"session_idx_{i}"
                     )
                 )
@@ -204,7 +221,7 @@ class JulesTUI(App):
                 self.client.create_session, 
                 data["prompt"], 
                 data["source"] or None, 
-                data["branch"]
+                data["branch"] or None
             )
             self.notify("Session created!")
             await self.refresh_sessions()
@@ -225,6 +242,49 @@ class JulesTUI(App):
             await self.update_detail()
         except Exception as e:
             self.notify(f"Approval failed: {str(e)}", severity="error")
+
+    def action_copy_id(self) -> None:
+        if not self.selected_session_id:
+            self.notify("No session selected")
+            return
+        sid = self.selected_session_id.split("/")[-1]
+        self._copy_to_clipboard(sid)
+        self.notify(f"Copied ID: {sid}")
+
+    def action_copy_url(self) -> None:
+        # Find session object to get URL
+        session = next((s for s in self.sessions if s.get("id") == self.selected_session_id.split("/")[-1]), None)
+        if session and session.get("url"):
+            self._copy_to_clipboard(session["url"])
+            self.notify("Copied Session URL")
+        else:
+            self.notify("URL not found")
+
+    def action_open_url(self) -> None:
+        session = next((s for s in self.sessions if s.get("id") == self.selected_session_id.split("/")[-1]), None)
+        if session and session.get("url"):
+            import webbrowser
+            webbrowser.open(session["url"])
+            self.notify("Opening in browser...")
+        else:
+            self.notify("URL not found")
+
+    async def action_sort(self) -> None:
+        modes = ["recent", "repo", "state"]
+        curr_idx = modes.index(self.sort_mode)
+        self.sort_mode = modes[(curr_idx + 1) % len(modes)]
+        await self.refresh_sessions()
+        self.notify(f"Sorted by: {self.sort_mode}")
+
+    def _copy_to_clipboard(self, text: str):
+        try:
+            import subprocess
+            # Use termux-clipboard-set if available
+            subprocess.run(["termux-clipboard-set"], input=text.encode(), check=True)
+        except Exception:
+            # Fallback to internal app clipboard if we had one, but Textual doesn't have a cross-platform one yet
+            # and standard pyperclip might not work in Termux without X11
+            pass
 
 def main():
     setup_logging()

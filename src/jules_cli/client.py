@@ -70,18 +70,22 @@ class JulesClient:
     def get_sources(self):
         return self._request("GET", "sources")
 
-    def create_session(self, prompt, source, branch, title="CLI Initiated Task"):
+    def create_session(self, prompt, source=None, branch=None, title="CLI Initiated Task"):
         payload = {
             "prompt": prompt,
-            "sourceContext": {
-                "source": source,
-                "githubRepoContext": {
-                    "startingBranch": branch
-                }
-            },
             "automationMode": "AUTO_CREATE_PR",
             "title": title
         }
+        
+        if source:
+            payload["sourceContext"] = {
+                "source": source
+            }
+            if branch:
+                payload["sourceContext"]["githubRepoContext"] = {
+                    "startingBranch": branch
+                }
+        
         return self._request("POST", "sessions", data=payload)
 
     def list_sessions(self, page_size=10):

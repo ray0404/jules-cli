@@ -55,17 +55,31 @@ def handle_sources(args):
 def handle_session_create(args):
     client, config = get_client_or_die()
     
-    # Auto-detection for create
-    source = args.source or detect_github_repo() or config.get("default_source")
+    source = None
+    branch = None
     
-    if not source:
-        print(f"{Colors.FAIL}Error: No source provided and auto-detection failed.{Colors.ENDC}", file=sys.stderr)
-        sys.exit(1)
+    if not args.repoless:
+        # Auto-detection for create
+        source = args.source or detect_github_repo() or config.get("default_source")
+        branch = args.branch
+        
+        if not source:
+            print(f"{Colors.FAIL}Error: No source provided and auto-detection failed.{Colors.ENDC}", file=sys.stderr)
+            print(f"Use {Colors.BOLD}--repoless{Colors.ENDC} to start a session from scratch.", file=sys.stderr)
+            sys.exit(1)
+            
+        if not branch:
+            print(f"{Colors.FAIL}Error: --branch is required for repo-based sessions.{Colors.ENDC}", file=sys.stderr)
+            sys.exit(1)
 
-    print(f"{Colors.BLUE}Creating session for task: {Colors.BOLD}'{args.prompt}'{Colors.ENDC}...")
-    print(f"{Colors.BLUE}Using source: {Colors.BOLD}{source}{Colors.ENDC}")
+    if args.repoless:
+        print(f"{Colors.BLUE}Creating {Colors.BOLD}repoless{Colors.ENDC} session for task: {Colors.BOLD}'{args.prompt}'{Colors.ENDC}...")
+    else:
+        print(f"{Colors.BLUE}Creating session for task: {Colors.BOLD}'{args.prompt}'{Colors.ENDC}...")
+        print(f"{Colors.BLUE}Using source: {Colors.BOLD}{source}{Colors.ENDC}")
+        print(f"{Colors.BLUE}Starting branch: {Colors.BOLD}{branch}{Colors.ENDC}")
     
-    resp = client.create_session(args.prompt, source, args.branch, args.title)
+    resp = client.create_session(args.prompt, source, branch, args.title)
     
     print(f"\n{Colors.GREEN}{Colors.BOLD}Session Created Successfully!{Colors.ENDC}")
     print(f"{Colors.BOLD}ID:    {Colors.ENDC}{Colors.CYAN}{resp.get('id')}{Colors.ENDC}")
@@ -164,9 +178,10 @@ def main():
 
     create_p = session_sub.add_parser("create", help="Create a new session")
     create_p.add_argument("--prompt", required=True, help="The task for Jules to execute")
-    create_p.add_argument("--branch", required=True, help="Starting branch")
+    create_p.add_argument("--branch", help="Starting branch (required for repo sessions)")
     create_p.add_argument("--source", help="Source repository (overrides default)")
     create_p.add_argument("--title", default="CLI Initiated Task", help="Session title")
+    create_p.add_argument("--repoless", action="store_true", help="Start a session from scratch without a repository")
 
     session_sub.add_parser("list", help="List recent sessions")
 
