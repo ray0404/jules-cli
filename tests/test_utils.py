@@ -1,5 +1,5 @@
 import pytest
-from jules_cli.utils import detect_github_repo
+from jules_cli.utils import detect_github_repo, get_gcloud_access_token
 from unittest.mock import patch, MagicMock
 import subprocess
 
@@ -19,6 +19,24 @@ def test_detect_github_repo_https():
         mock_run.side_effect = [MagicMock(), mock_remote]
         
         assert detect_github_repo() == "sources/github/user/repo"
+
+def test_get_gcloud_access_token_success():
+    with patch("subprocess.run") as mock_run:
+        mock_result = MagicMock()
+        mock_result.stdout = "mock-token\n"
+        mock_run.return_value = mock_result
+
+        assert get_gcloud_access_token() == "mock-token"
+        mock_run.assert_called_once_with(
+            ["gcloud", "auth", "print-access-token"],
+            check=True, capture_output=True, text=True
+        )
+
+def test_get_gcloud_access_token_failure():
+    with patch("subprocess.run") as mock_run:
+        mock_run.side_effect = Exception("gcloud not found")
+
+        assert get_gcloud_access_token() is None
 
 def test_detect_github_repo_ssh():
     with patch("subprocess.run") as mock_run:
