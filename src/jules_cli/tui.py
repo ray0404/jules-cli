@@ -1,13 +1,12 @@
 from textual.app import App, ComposeResult
-from textual.widgets import Header, Footer, ListView, ListItem, Static, Label, Button, Input, LoadingIndicator
-from textual.containers import Container, Horizontal, Vertical, ScrollableContainer
+from textual.widgets import Header, Footer, ListView, ListItem, Static, Label, Button, Input
+from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.binding import Binding
-from jules_cli.client import JulesClient, Colors
-from jules_cli.config import load_config, setup_logging
+from jules_cli.client import JulesClient
+from jules_cli.config import setup_logging
 from jules_cli.utils import detect_github_repo
 import asyncio
-import os
 import logging
 
 class NewSessionModal(ModalScreen):
